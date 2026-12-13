@@ -1,4 +1,35 @@
+'use client';
+
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+
+/**
+ * Réduit proportionnellement le contenu s'il est plus haut que l'écran,
+ * pour ne jamais avoir de défilement. Sur un grand écran, scale reste à 1.
+ */
+function useFitToScreen() {
+  const outer = useRef<HTMLElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const o = outer.current;
+    const i = inner.current;
+    if (!o || !i) return;
+    // ResizeObserver se déclenche une première fois dès l'observation, avant l'affichage.
+    const ro = new ResizeObserver(() => {
+      const cs = getComputedStyle(o);
+      const available = o.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const needed = i.offsetHeight; // hauteur réelle, non affectée par le scale
+      setScale(needed > available ? Math.max(0.55, available / needed) : 1);
+    });
+    ro.observe(o);
+    ro.observe(i);
+    return () => ro.disconnect();
+  }, []);
+
+  return { outer, inner, scale };
+}
 
 /** Fond en damier violet/blanc, ondulé par un filtre SVG. */
 export function CheckerBackground() {
@@ -42,7 +73,7 @@ export function QuizTitle({
     <div className="relative flex flex-col items-center select-none">
       <h1
         className={`anim-title font-display uppercase leading-[0.85] tracking-tight text-ink ${
-          big ? 'text-[clamp(3.5rem,11vh,9rem)]' : 'text-[clamp(2.75rem,8vh,4.5rem)]'
+          big ? 'text-8xl sm:text-[9rem]' : 'text-6xl sm:text-7xl'
         }`}
         style={{ WebkitTextStroke: '8px #fff', paintOrder: 'stroke fill' }}
       >
@@ -51,7 +82,7 @@ export function QuizTitle({
       {badge && (
         <span
           className={`anim-badge -mt-2 -rotate-3 rounded-2xl border-[3px] border-ink bg-paper px-4 py-1 font-badge uppercase text-violet text-outline ${
-            big ? 'text-[clamp(1.5rem,4.4vh,3rem)]' : 'text-[clamp(1.25rem,3.4vh,1.875rem)]'
+            big ? 'text-4xl sm:text-5xl' : 'text-3xl'
           }`}
         >
           {badge}
@@ -115,15 +146,23 @@ export function QuizScreen({
   wide?: boolean;
   titleSize?: 'lg' | 'md';
 }) {
+  const { outer, inner, scale } = useFitToScreen();
   return (
-    <main className="flex h-dvh flex-col items-center justify-center px-4 py-[clamp(0.5rem,2.5vh,2rem)]">
-      <div className={`flex max-h-full w-full flex-col ${wide ? 'max-w-xl' : 'max-w-md'}`}>
+    <main
+      ref={outer}
+      className="flex h-dvh flex-col items-center justify-center overflow-hidden px-4 py-4"
+    >
+      <div
+        ref={inner}
+        className={`w-full shrink-0 ${wide ? 'max-w-xl' : 'max-w-md'}`}
+        style={scale < 1 ? { transform: `scale(${scale})` } : undefined}
+      >
         {title && (
-          <div className="relative z-10 mb-[-18px] shrink-0">
+          <div className="relative z-10 mb-[-18px]">
             <QuizTitle word={title} badge={badge} size={titleSize} />
           </div>
         )}
-        <div className="quiz-card anim-card flex min-h-0 flex-col pt-[clamp(1.75rem,4vh,2.5rem)]">
+        <div className="quiz-card anim-card pt-10">
           {icon && <CornerBlob icon={icon} />}
           {children}
         </div>
