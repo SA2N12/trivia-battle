@@ -3,6 +3,7 @@
 import { useAuth } from '../context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { DoodleArrow, QuizScreen, Spinner } from '../components/QuizUI';
 
 export default function Home() {
   const { user, loading, logout, refreshProfile } = useAuth();
@@ -20,65 +21,63 @@ export default function Home() {
     }
   }, [loading]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500" />
-      </div>
-    );
-  }
-
+  if (loading) return <Spinner />;
   if (!user) return null;
 
+  const menu = [
+    { letter: 'A', label: 'Créer une salle', icon: 'target', href: '/lobby/create' },
+    { letter: 'B', label: 'Rejoindre une salle', icon: 'meeting_room', href: '/lobby/join' },
+    { letter: 'C', label: 'Classement', icon: 'emoji_events', href: '/leaderboard' },
+  ];
+
   return (
-    <main className="flex flex-col items-center justify-center min-h-screen p-8">
-      <div className="max-w-md w-full space-y-8 text-center">
-        <div>
-          <h1 className="text-5xl font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent flex items-center justify-center gap-3">
-            <span className="material-symbols-outlined text-purple-400" style={{ fontSize: '48px' }}>sports_esports</span> Trivia Battle
-          </h1>
-          <p className="mt-3 text-gray-400">
-            Bon retour, <span className="text-purple-400 font-semibold">{user.username}</span> !
-          </p>
-        </div>
-
-        <div className="space-y-4">
-          <button
-            onClick={() => router.push('/lobby/create')}
-            className="w-full py-4 px-6 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-semibold text-lg transition-colors"
-          >
-            <span className="material-symbols-outlined mr-2 align-middle">target</span> Créer une salle
-          </button>
-
-          <button
-            onClick={() => router.push('/lobby/join')}
-            className="w-full py-4 px-6 bg-pink-600 hover:bg-pink-700 text-white rounded-xl font-semibold text-lg transition-colors"
-          >
-            <span className="material-symbols-outlined mr-2 align-middle">meeting_room</span> Rejoindre une salle
-          </button>
-
-          <button
-            onClick={() => router.push('/leaderboard')}
-            className="w-full py-4 px-6 bg-gray-700 hover:bg-gray-600 text-white rounded-xl font-semibold text-lg transition-colors border border-gray-600"
-          >
-            <span className="material-symbols-outlined mr-2 align-middle">emoji_events</span> Classement
-          </button>
-        </div>
-
-        <div className="pt-6 border-t border-gray-800">
-          <div className="flex justify-between text-sm text-gray-400">
-            <span>Parties : {user.gamesPlayed ?? 0}</span>
-            <span>Victoires : {user.gamesWon ?? 0}</span>
-            <span>Score : {user.totalScore ?? 0}</span>
-          </div>
-          <button
-            onClick={logout}
-            className="mt-4 text-sm text-gray-500 hover:text-gray-300 transition-colors"
-          >
-            Déconnexion
-          </button>
-        </div>
+    <QuizScreen title="Trivia" badge="Battle" icon="sports_esports" titleSize="lg">
+      <div className="flex justify-end">
+        <DoodleArrow className="-mt-4 -mr-2" />
       </div>
-    </main>
+      <p className="mb-6 text-center text-lg font-medium">
+        Bon retour, <span className="font-bold text-violet">{user.username}</span> !
+        <br />
+        <span className="text-ink/60">Que veux-tu faire ?</span>
+      </p>
+
+      <div className="space-y-3">
+        {menu.map((m) => (
+          <button
+            key={m.href}
+            onClick={() => router.push(m.href)}
+            className="group flex w-full items-center gap-3 text-left"
+          >
+            <span className="letter-badge transition-transform group-hover:-rotate-6">{m.letter}.</span>
+            <span className="btn-pill justify-start">
+              <span className="material-symbols-outlined" style={{ fontSize: '22px' }}>
+                {m.icon}
+              </span>
+              {m.label}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-8 grid grid-cols-3 gap-2 text-center">
+        {[
+          { label: 'Parties', value: user.gamesPlayed ?? 0 },
+          { label: 'Victoires', value: user.gamesWon ?? 0 },
+          { label: 'Score', value: user.totalScore ?? 0 },
+        ].map((s) => (
+          <div key={s.label} className="rounded-2xl bg-violet-soft px-2 py-3">
+            <div className="font-display text-3xl text-ink">{s.value.toLocaleString('fr-FR')}</div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-violet">{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <button
+        onClick={logout}
+        className="mx-auto mt-6 block text-sm font-medium text-ink/50 underline-offset-4 hover:text-ink hover:underline"
+      >
+        Déconnexion
+      </button>
+    </QuizScreen>
   );
 }

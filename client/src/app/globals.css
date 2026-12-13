@@ -1,26 +1,88 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --violet: #8b4cf6;
+  --violet-dark: #6d2ee0;
+  --violet-soft: #efe7ff;
+  --ink: #17121f;
+  --paper: #ffffff;
+  --good: #22b573;
+  --bad: #f0476a;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-violet: var(--violet);
+  --color-violet-dark: var(--violet-dark);
+  --color-violet-soft: var(--violet-soft);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-poppins);
+  --font-display: var(--font-anton);
+  --font-badge: var(--font-archivo-black);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--ink);
+  font-family: var(--font-poppins), system-ui, sans-serif;
+  background: var(--violet);
+}
+
+@layer components {
+  /* Carte blanche centrale */
+  .quiz-card {
+    @apply relative w-full rounded-[28px] bg-paper p-6 sm:p-8;
+    box-shadow:
+      0 2px 0 rgba(23, 18, 31, 0.06),
+      0 24px 48px -12px rgba(40, 10, 90, 0.35);
+  }
+
+  /* Bouton pilule principal */
+  .btn-pill {
+    @apply inline-flex w-full items-center justify-center gap-2 rounded-full bg-violet px-6 py-3.5 font-semibold text-white transition-all;
+    box-shadow: 0 4px 0 var(--violet-dark);
+  }
+  .btn-pill:hover:not(:disabled) {
+    @apply bg-violet-dark;
+    transform: translateY(1px);
+    box-shadow: 0 3px 0 #5521bd;
+  }
+  .btn-pill:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--violet-dark);
+  }
+  .btn-pill:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+
+  /* Bouton secondaire contour noir */
+  .btn-outline {
+    @apply inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-ink bg-paper px-6 py-3 font-semibold text-ink transition-colors;
+  }
+  .btn-outline:hover {
+    @apply bg-violet-soft;
+  }
+
+  /* Champ de saisie */
+  .input-pill {
+    @apply w-full rounded-full border-2 border-violet/25 bg-violet-soft px-5 py-3 text-ink placeholder-ink/40 transition-colors outline-none;
+  }
+  .input-pill:focus {
+    @apply border-violet bg-paper;
+  }
+
+  /* Lettre A/B/C/D */
+  .letter-badge {
+    @apply flex h-11 w-14 shrink-0 items-center justify-center rounded-full bg-violet font-bold text-white;
+  }
+
+  .error-box {
+    @apply rounded-2xl border-2 border-bad/40 bg-bad/10 px-4 py-3 text-sm font-medium text-bad;
+  }
+
+  .text-outline {
+    -webkit-text-stroke: 2.5px var(--ink);
+    paint-order: stroke fill;
+  }
 }

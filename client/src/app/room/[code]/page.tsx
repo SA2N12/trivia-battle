@@ -5,6 +5,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useRouter, useParams } from 'next/navigation';
 import { getSocket, disconnectSocket } from '../../../lib/socket';
 import { Socket } from 'socket.io-client';
+import { DoodleArrow, QuizScreen, QuizTitle, Spinner } from '../../../components/QuizUI';
 
 interface Player {
   userId: string;
@@ -177,68 +178,62 @@ export default function RoomPage() {
     }
   };
 
+
   // ─── Render ─────────────────────────────────────────
+
+  const medal = (i: number) =>
+    i === 0 ? 'bg-[#ffd43b] border-2 border-ink text-ink'
+      : i === 1 ? 'bg-[#e3e3ea] border-2 border-ink text-ink'
+        : i === 2 ? 'bg-[#ffb37a] border-2 border-ink text-ink'
+          : 'bg-violet text-white';
 
   if (phase === 'lobby') {
     return (
-      <main className="flex items-center justify-center min-h-screen p-4">
-        <div className="max-w-md w-full space-y-6 text-center">
-          <div>
-            <h1 className="text-3xl font-bold">Salle d&apos;attente</h1>
-            <p className="mt-2 text-gray-400">
-              Code de la salle :{' '}
-              <span className="font-mono text-2xl text-purple-400 tracking-widest">{code}</span>
-            </p>
-          </div>
+      <QuizScreen title="Salle" badge={code} icon="groups">
+        <div className="space-y-5 text-center">
+          <p className="font-medium text-ink/70">
+            Partage le code <span className="font-bold text-violet">{code}</span> à tes amis
+          </p>
 
-          <div className="bg-gray-900 rounded-xl p-4 space-y-2">
-            <h2 className="text-sm text-gray-400 uppercase tracking-wide">
+          <div className="space-y-2 text-left">
+            <h2 className="text-center text-xs font-bold uppercase tracking-widest text-violet">
               Joueurs ({players.length})
             </h2>
-            {players.map((p) => (
-              <div
-                key={p.userId}
-                className="flex items-center justify-between p-2 bg-gray-800 rounded-lg"
-              >
-                <span className="text-white">{p.username}</span>
+            {players.map((p, i) => (
+              <div key={p.userId} className="flex items-center gap-3 rounded-full bg-violet-soft py-1.5 pl-1.5 pr-4">
+                <span className="letter-badge h-9 w-9">{String.fromCharCode(65 + i)}</span>
+                <span className="flex-1 truncate font-semibold">{p.username}</span>
                 {p.userId === hostId && (
-                  <span className="text-xs bg-purple-600 px-2 py-0.5 rounded">HÔTE</span>
+                  <span className="rounded-full border-2 border-ink bg-paper px-2.5 py-0.5 text-xs font-bold uppercase">
+                    Hôte
+                  </span>
                 )}
               </div>
             ))}
           </div>
 
-          {user?.id === hostId && (
-            <button
-              onClick={handleStartGame}
-              disabled={players.length < 1}
-              className="w-full py-4 bg-green-600 hover:bg-green-700 disabled:bg-gray-700 text-white rounded-xl font-semibold text-lg transition-colors"
-            >
-              <span className="material-symbols-outlined mr-2 align-middle">rocket_launch</span> Lancer la partie
+          {user?.id === hostId ? (
+            <button onClick={handleStartGame} disabled={players.length < 1} className="btn-pill text-lg">
+              <span className="material-symbols-outlined">rocket_launch</span> Lancer la partie
             </button>
+          ) : (
+            <p className="animate-pulse font-medium text-ink/60">En attente du lancement par l&apos;hôte...</p>
           )}
 
-          {user?.id !== hostId && (
-            <p className="text-gray-400">En attente du lancement par l&apos;hôte...</p>
-          )}
-
-          <button
-            onClick={() => router.push('/')}
-            className="w-full py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-xl font-medium transition-colors"
-          >
+          <button onClick={() => router.push('/')} className="btn-outline">
             Quitter la salle
           </button>
         </div>
-      </main>
+      </QuizScreen>
     );
   }
 
   if (phase === 'countdown') {
     return (
-      <main className="flex items-center justify-center min-h-screen">
-        <div className="text-center space-y-4">
-          <h1 className="text-6xl font-bold animate-pulse">Préparez-vous !</h1>
-          <p className="text-2xl text-gray-400">La partie commence...</p>
+      <main className="flex min-h-screen items-center justify-center p-4">
+        <div className="quiz-card max-w-md animate-pulse text-center">
+          <QuizTitle word="Prêts ?" badge="Go !" />
+          <p className="mt-6 text-lg font-medium text-ink/70">La partie commence...</p>
         </div>
       </main>
     );
@@ -246,141 +241,148 @@ export default function RoomPage() {
 
   if (phase === 'question' && currentQuestion) {
     const options = getOptions(currentQuestion);
+    const urgent = timeLeft <= 3;
     return (
-      <main className="flex flex-col items-center justify-center min-h-screen p-4">
-        <div className="max-w-lg w-full space-y-6">
-          {/* Header */}
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-400">
-              Question {currentQuestion.questionIndex + 1}/{currentQuestion.totalQuestions}
-            </span>
-            <span className="text-sm px-2 py-1 bg-gray-800 rounded text-white">
-              {currentQuestion.question.category}
-            </span>
-            <div
-              className={`text-2xl font-bold ${timeLeft <= 3 ? 'text-red-400 animate-pulse' : 'text-white'}`}
-            >
-              {timeLeft}s
-            </div>
-          </div>
-
-          {/* Question */}
-          <div className="bg-gray-900 rounded-xl p-6 text-center">
-            <h2 className="text-xl font-semibold text-white">{currentQuestion.question.text}</h2>
-          </div>
-
-          {/* Options */}
-          <div className="grid grid-cols-1 gap-3">
-            {options.map((option, idx) => {
-              let btnClass = 'bg-gray-800 hover:bg-gray-700 border-gray-700';
-              if (selectedAnswer === idx) {
-                if (answerResult) {
-                  btnClass = answerResult.isCorrect
-                    ? 'bg-green-700 border-green-500'
-                    : 'bg-red-700 border-red-500';
-                } else {
-                  btnClass = 'bg-purple-700 border-purple-500';
-                }
-              } else if (answerResult && idx === answerResult.correctAnswer) {
-                btnClass = 'bg-green-700/50 border-green-500';
-              }
-
-              return (
-                <button
-                  key={idx}
-                  onClick={() => handleAnswer(idx)}
-                  disabled={selectedAnswer !== null}
-                  className={`p-4 rounded-xl border text-left font-medium text-white transition-all ${btnClass} disabled:cursor-default`}
-                >
-                  <span className="mr-3 text-gray-400">{String.fromCharCode(65 + idx)}.</span>
-                  {option}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Points feedback */}
-          {answerResult && (
-            <div className="text-center">
-              <p className={answerResult.isCorrect ? 'text-green-400' : 'text-red-400'}>
-                {answerResult.isCorrect
-                  ? <><span className="material-symbols-outlined text-green-400 align-middle mr-1">check_circle</span> Correct ! +{answerResult.points} pts</>
-                  : <><span className="material-symbols-outlined text-red-400 align-middle mr-1">cancel</span> Mauvaise réponse !</>}
-              </p>
-            </div>
-          )}
+      <QuizScreen title="Quiz" badge="Time" wide titleSize="lg">
+        {/* Bandeau : progression, catégorie, chrono */}
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <span className="rounded-full bg-violet-soft px-3 py-1 text-sm font-bold text-violet">
+            {currentQuestion.questionIndex + 1}/{currentQuestion.totalQuestions}
+          </span>
+          <span className="truncate rounded-full border-2 border-ink px-3 py-0.5 text-xs font-bold uppercase">
+            {currentQuestion.question.category}
+          </span>
+          <span
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full font-display text-2xl text-white ${
+              urgent ? 'animate-pulse bg-bad' : 'bg-ink'
+            }`}
+          >
+            {timeLeft}
+          </span>
         </div>
-      </main>
+
+        <div className="flex justify-end">
+          <DoodleArrow className="-my-1 h-9 w-28" />
+        </div>
+
+        {/* Question */}
+        <h2 className="mb-6 text-center text-xl font-medium leading-snug sm:text-2xl">
+          {currentQuestion.question.text}
+        </h2>
+
+        {/* Réponses */}
+        <div className="space-y-3">
+          {options.map((option, idx) => {
+            let pill = 'bg-violet text-white hover:bg-violet-dark';
+            let badge = 'bg-violet text-white';
+            if (selectedAnswer === idx) {
+              if (answerResult) {
+                pill = answerResult.isCorrect ? 'bg-good text-white' : 'bg-bad text-white';
+                badge = pill;
+              } else {
+                pill = 'bg-violet-dark text-white ring-4 ring-ink';
+                badge = 'bg-ink text-white';
+              }
+            } else if (answerResult && idx === answerResult.correctAnswer) {
+              pill = 'bg-good text-white';
+              badge = pill;
+            } else if (selectedAnswer !== null) {
+              pill = 'bg-violet/40 text-white';
+              badge = 'bg-violet/40 text-white';
+            }
+
+            return (
+              <button
+                key={idx}
+                onClick={() => handleAnswer(idx)}
+                disabled={selectedAnswer !== null}
+                className="group flex w-full items-center gap-3 disabled:cursor-default"
+              >
+                <span className={`letter-badge transition-colors ${badge}`}>
+                  {String.fromCharCode(65 + idx)}.
+                </span>
+                <span
+                  className={`flex-1 rounded-full px-5 py-3 text-center font-medium transition-all group-enabled:group-hover:-translate-y-0.5 ${pill}`}
+                >
+                  {option}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Retour sur la réponse */}
+        {answerResult && (
+          <div
+            className={`mt-6 flex items-center justify-center gap-2 rounded-full py-2 font-bold ${
+              answerResult.isCorrect ? 'bg-good/15 text-good' : 'bg-bad/15 text-bad'
+            }`}
+          >
+            <span className="material-symbols-outlined">
+              {answerResult.isCorrect ? 'check_circle' : 'cancel'}
+            </span>
+            {answerResult.isCorrect ? `Correct ! +${answerResult.points} pts` : 'Mauvaise réponse !'}
+          </div>
+        )}
+      </QuizScreen>
     );
   }
 
   if (phase === 'results') {
     return (
-      <main className="flex items-center justify-center min-h-screen p-4">
-        <div className="max-w-md w-full space-y-6 text-center">
-          <h2 className="text-2xl font-bold">Scores en direct</h2>
-          <div className="space-y-2">
-            {liveScores.map((s, i) => (
-              <div
-                key={s.userId}
-                className="flex justify-between items-center p-3 bg-gray-900 rounded-lg"
-              >
-                <span className="text-white">
-                  {i === 0 ? <span className="material-symbols-outlined text-yellow-400">trophy</span> : i === 1 ? <span className="material-symbols-outlined text-gray-300">military_tech</span> : i === 2 ? <span className="material-symbols-outlined text-orange-400">military_tech</span> : `#${i + 1}`}{' '}
-                  {s.username}
-                </span>
-                <span className="font-mono text-purple-400">{s.points} pts</span>
-              </div>
-            ))}
-          </div>
-          <p className="text-gray-400 animate-pulse">Question suivante...</p>
+      <QuizScreen title="Scores" badge="Live" icon="leaderboard">
+        <div className="space-y-2.5">
+          {liveScores.map((s, i) => (
+            <div key={s.userId} className="flex items-center gap-3 rounded-full bg-violet-soft py-1.5 pl-1.5 pr-5">
+              <span className={`flex h-10 w-10 items-center justify-center rounded-full font-display text-lg ${medal(i)}`}>
+                {i + 1}
+              </span>
+              <span className="flex-1 truncate font-semibold">{s.username}</span>
+              <span className="font-display text-xl text-violet">{s.points} pts</span>
+            </div>
+          ))}
         </div>
-      </main>
+        <p className="mt-6 animate-pulse text-center font-medium text-ink/60">Question suivante...</p>
+      </QuizScreen>
     );
   }
 
   if (phase === 'finished') {
     return (
-      <main className="flex items-center justify-center min-h-screen p-4">
-        <div className="max-w-md w-full space-y-6 text-center">
-          <h1 className="text-4xl font-bold flex items-center justify-center gap-2"><span className="material-symbols-outlined" style={{ fontSize: '40px' }}>flag</span> Fin de partie !</h1>
-          <div className="space-y-2">
-            {finalScores.map((s, i) => (
-              <div
-                key={s.userId}
-                className="flex justify-between items-center p-4 bg-gray-900 rounded-xl"
-              >
-                <span className="font-semibold text-white">
-                  {i === 0 ? <span className="material-symbols-outlined text-yellow-400 mr-1">trophy</span> : i === 1 ? <span className="material-symbols-outlined text-gray-300 mr-1">military_tech</span> : i === 2 ? <span className="material-symbols-outlined text-orange-400 mr-1">military_tech</span> : `#${i + 1} `}
-                  {s.user?.username ?? s.username}
-                </span>
-                <div className="text-right">
-                  <div className="font-mono text-purple-400">
-                    {s.totalPoints ?? s.points} pts
+      <QuizScreen title="Game" badge="Over" icon="flag">
+        <div className="space-y-2.5">
+          {finalScores.map((s, i) => (
+            <div
+              key={s.userId}
+              className={`flex items-center gap-3 rounded-full py-2 pl-2 pr-5 ${
+                i === 0 ? 'border-2 border-ink bg-paper' : 'bg-violet-soft'
+              }`}
+            >
+              <span className={`flex h-11 w-11 items-center justify-center rounded-full font-display text-xl ${medal(i)}`}>
+                {i === 0 ? (
+                  <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>trophy</span>
+                ) : (
+                  i + 1
+                )}
+              </span>
+              <span className="flex-1 truncate font-semibold">{s.user?.username ?? s.username}</span>
+              <div className="text-right leading-tight">
+                <div className="font-display text-xl text-violet">{s.totalPoints ?? s.points} pts</div>
+                {s.correctAnswers !== undefined && (
+                  <div className="text-xs font-medium text-ink/50">
+                    {s.correctAnswers} bonne{s.correctAnswers > 1 ? 's' : ''} réponse{s.correctAnswers > 1 ? 's' : ''}
                   </div>
-                  {s.correctAnswers !== undefined && (
-                    <div className="text-xs text-gray-400">
-                      {s.correctAnswers} bonne{s.correctAnswers > 1 ? 's' : ''} réponse{s.correctAnswers > 1 ? 's' : ''}
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
-            ))}
-          </div>
-          <button
-            onClick={() => router.push('/')}
-            className="w-full py-4 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-semibold text-lg transition-colors"
-          >
-            Retour à l'accueil
-          </button>
+            </div>
+          ))}
         </div>
-      </main>
+        <button onClick={() => router.push('/')} className="btn-pill mt-6 text-lg">
+          Retour à l&apos;accueil
+        </button>
+      </QuizScreen>
     );
   }
 
-  return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500" />
-    </div>
-  );
+  return <Spinner />;
 }
