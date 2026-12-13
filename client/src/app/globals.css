@@ -23,6 +23,12 @@
   --font-badge: var(--font-archivo-black);
 }
 
+html,
+body {
+  height: 100%;
+  overflow: hidden; /* jamais de défilement de page : tout tient dans l'écran */
+}
+
 body {
   color: var(--ink);
   font-family: var(--font-poppins), system-ui, sans-serif;
@@ -32,7 +38,8 @@ body {
 @layer components {
   /* Carte blanche centrale */
   .quiz-card {
-    @apply relative w-full rounded-[28px] bg-paper p-6 sm:p-8;
+    @apply relative w-full rounded-[28px] bg-paper;
+    padding: clamp(1rem, 3vh, 2rem) clamp(1.25rem, 4vw, 2rem);
     box-shadow:
       0 2px 0 rgba(23, 18, 31, 0.06),
       0 24px 48px -12px rgba(40, 10, 90, 0.35);
@@ -40,7 +47,8 @@ body {
 
   /* Bouton pilule principal */
   .btn-pill {
-    @apply inline-flex w-full items-center justify-center gap-2 rounded-full bg-violet px-6 py-3.5 font-semibold text-white transition-all;
+    @apply inline-flex w-full items-center justify-center gap-2 rounded-full bg-violet px-6 font-semibold text-white transition-all;
+    padding-block: clamp(0.5rem, 1.6vh, 0.875rem);
     box-shadow: 0 4px 0 var(--violet-dark);
   }
   .btn-pill:hover:not(:disabled) {
@@ -58,7 +66,8 @@ body {
 
   /* Bouton secondaire contour noir */
   .btn-outline {
-    @apply inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-ink bg-paper px-6 py-3 font-semibold text-ink transition-colors;
+    @apply inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-ink bg-paper px-6 font-semibold text-ink transition-colors;
+    padding-block: clamp(0.4rem, 1.4vh, 0.75rem);
   }
   .btn-outline:hover {
     @apply bg-violet-soft;
@@ -66,7 +75,8 @@ body {
 
   /* Champ de saisie */
   .input-pill {
-    @apply w-full rounded-full border-2 border-violet/25 bg-violet-soft px-5 py-3 text-ink placeholder-ink/40 transition-colors outline-none;
+    @apply w-full rounded-full border-2 border-violet/25 bg-violet-soft px-5 text-ink placeholder-ink/40 transition-colors outline-none;
+    padding-block: clamp(0.5rem, 1.5vh, 0.75rem);
   }
   .input-pill:focus {
     @apply border-violet bg-paper;
@@ -74,7 +84,17 @@ body {
 
   /* Lettre A/B/C/D */
   .letter-badge {
-    @apply flex h-11 w-14 shrink-0 items-center justify-center rounded-full bg-violet font-bold text-white;
+    @apply flex w-14 shrink-0 items-center justify-center self-stretch rounded-full bg-violet font-bold text-white;
+    min-height: clamp(2.25rem, 5vh, 2.75rem);
+  }
+
+  /* Liste qui défile à l'intérieur de la carte (classement, scores...) */
+  .scroll-area {
+    @apply min-h-0 flex-1 overflow-y-auto overscroll-contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--violet) transparent;
+    margin-right: -0.5rem;
+    padding-right: 0.5rem;
   }
 
   .error-box {

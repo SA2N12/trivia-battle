@@ -42,7 +42,7 @@ export function QuizTitle({
     <div className="relative flex flex-col items-center select-none">
       <h1
         className={`anim-title font-display uppercase leading-[0.85] tracking-tight text-ink ${
-          big ? 'text-8xl sm:text-[9rem]' : 'text-6xl sm:text-7xl'
+          big ? 'text-[clamp(3.5rem,11vh,9rem)]' : 'text-[clamp(2.75rem,8vh,4.5rem)]'
         }`}
         style={{ WebkitTextStroke: '8px #fff', paintOrder: 'stroke fill' }}
       >
@@ -51,7 +51,7 @@ export function QuizTitle({
       {badge && (
         <span
           className={`anim-badge -mt-2 -rotate-3 rounded-2xl border-[3px] border-ink bg-paper px-4 py-1 font-badge uppercase text-violet text-outline ${
-            big ? 'text-4xl sm:text-5xl' : 'text-3xl'
+            big ? 'text-[clamp(1.5rem,4.4vh,3rem)]' : 'text-[clamp(1.25rem,3.4vh,1.875rem)]'
           }`}
         >
           {badge}
@@ -62,19 +62,25 @@ export function QuizTitle({
 }
 
 /** Petite flèche en pointillés dessinée à la main. */
-export function DoodleArrow({ className = '' }: { className?: string }) {
+export function DoodleArrow({ className = 'h-12 w-40' }: { className?: string }) {
   return (
     <svg
       aria-hidden
       viewBox="0 0 220 70"
-      className={`h-12 w-40 text-ink ${className}`}
+      className={`shrink-0 text-ink ${className}`}
       fill="none"
       stroke="currentColor"
       strokeWidth="3"
       strokeLinecap="round"
     >
-      <path d="M212 40 C 190 2, 140 6, 150 30 C 160 52, 110 62, 70 52 C 50 47, 34 40, 18 34" strokeDasharray="9 9" />
-      <path d="M30 22 L 12 33 L 32 44" strokeLinejoin="round" />
+      {/* pathLength=100 + tirets 4/4 : le trait se termine toujours par un tiret, collé à la pointe */}
+      <path
+        d="M212 40 C 190 2, 140 6, 150 30 C 160 52, 110 62, 70 52 C 50 47, 34 40, 18 34"
+        pathLength={100}
+        strokeDasharray="4 4"
+      />
+      {/* Pointe orientée selon la tangente de fin de courbe (direction −16, −6) */}
+      <path d="M36.1 31.2 L 18 34 L 29.8 48" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -110,14 +116,14 @@ export function QuizScreen({
   titleSize?: 'lg' | 'md';
 }) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center px-4 py-10">
-      <div className={`w-full ${wide ? 'max-w-xl' : 'max-w-md'}`}>
+    <main className="flex h-dvh flex-col items-center justify-center px-4 py-[clamp(0.5rem,2.5vh,2rem)]">
+      <div className={`flex max-h-full w-full flex-col ${wide ? 'max-w-xl' : 'max-w-md'}`}>
         {title && (
-          <div className="relative z-10 mb-[-18px]">
+          <div className="relative z-10 mb-[-18px] shrink-0">
             <QuizTitle word={title} badge={badge} size={titleSize} />
           </div>
         )}
-        <div className="quiz-card anim-card pt-10">
+        <div className="quiz-card anim-card flex min-h-0 flex-col pt-[clamp(1.75rem,4vh,2.5rem)]">
           {icon && <CornerBlob icon={icon} />}
           {children}
         </div>

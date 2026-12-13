@@ -231,7 +231,7 @@ export default function RoomPage() {
           <h2 className="text-center text-xs font-bold uppercase tracking-widest text-violet">
             Joueurs ({players.length})
           </h2>
-          <div className="stagger space-y-2 text-left">
+          <div className="stagger scroll-area max-h-[32vh] space-y-2 text-left">
             {players.map((p, i) => (
               <div key={p.userId} className="flex items-center gap-3 rounded-full bg-violet-soft py-1.5 pl-1.5 pr-4">
                 <span className="letter-badge h-9 w-9">{String.fromCharCode(65 + i)}</span>
@@ -288,16 +288,16 @@ export default function RoomPage() {
         </div>
 
         <div className="flex justify-end">
-          <DoodleArrow className="-my-1 h-9 w-28" />
+          <DoodleArrow className="-my-1 h-[clamp(1.5rem,3.5vh,2.25rem)] w-auto" />
         </div>
 
         {/* Question */}
-        <h2 className="mb-6 text-center text-xl font-medium leading-snug sm:text-2xl">
+        <h2 className="mb-[2.5vh] text-center text-[clamp(1.05rem,2.6vh,1.5rem)] font-medium leading-snug">
           {currentQuestion.question.text}
         </h2>
 
         {/* Réponses */}
-        <div className="stagger space-y-3">
+        <div className="stagger space-y-[1.3vh]">
           {options.map((option, idx) => {
             let pill = 'bg-violet text-white hover:bg-violet-dark';
             let badge = 'bg-violet text-white';
@@ -337,7 +337,7 @@ export default function RoomPage() {
                   {String.fromCharCode(65 + idx)}.
                 </span>
                 <span
-                  className={`flex-1 rounded-full px-5 py-3 text-center font-medium transition-all group-enabled:group-hover:-translate-y-0.5 ${pill}`}
+                  className={`flex-1 rounded-full px-5 py-[clamp(0.45rem,1.4vh,0.75rem)] text-center font-medium transition-all group-enabled:group-hover:-translate-y-0.5 ${pill}`}
                 >
                   {option}
                 </span>
@@ -350,7 +350,7 @@ export default function RoomPage() {
         {answerResult && (
           <div className="relative">
             <div
-              className={`anim-pop mt-6 flex items-center justify-center gap-2 rounded-full py-2 font-bold ${
+              className={`anim-pop mt-[2vh] flex items-center justify-center gap-2 rounded-full py-2 font-bold ${
                 answerResult.isCorrect ? 'bg-good/15 text-good' : 'bg-bad/15 text-bad'
               }`}
             >
@@ -373,7 +373,7 @@ export default function RoomPage() {
   if (phase === 'results') {
     return (
       <QuizScreen title="Scores" badge="Live" icon="leaderboard">
-        <div className="stagger space-y-2.5">
+        <div className="stagger scroll-area space-y-2.5 py-1">
           {liveScores.map((s, i) => (
             <div key={s.userId} className="flex items-center gap-3 rounded-full bg-violet-soft py-1.5 pl-1.5 pr-5">
               <span className={`flex h-10 w-10 items-center justify-center rounded-full font-display text-lg ${medal(i)}`}>
@@ -394,7 +394,7 @@ export default function RoomPage() {
       <>
       {isWinner && <Confetti />}
       <QuizScreen title={isWinner ? 'Bravo' : 'Game'} badge={isWinner ? 'Victoire' : 'Over'} icon="flag">
-        <div className="stagger space-y-2.5">
+        <div className="stagger scroll-area space-y-2.5 py-1">
           {finalScores.map((s, i) => (
             <div
               key={s.userId}

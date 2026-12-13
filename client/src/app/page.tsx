@@ -33,15 +33,15 @@ export default function Home() {
   return (
     <QuizScreen title="Trivia" badge="Battle" icon="sports_esports" titleSize="lg">
       <div className="flex justify-end">
-        <DoodleArrow className="-mt-4 -mr-2" />
+        <DoodleArrow className="-mt-[2vh] -mr-2 h-[clamp(1.75rem,4.5vh,3rem)] w-auto" />
       </div>
-      <p className="mb-6 text-center text-lg font-medium">
+      <p className="mb-[2.5vh] text-center text-[clamp(0.95rem,2vh,1.125rem)] font-medium">
         Bon retour, <span className="font-bold text-violet">{user.username}</span> !
         <br />
         <span className="text-ink/60">Que veux-tu faire ?</span>
       </p>
 
-      <div className="stagger space-y-3">
+      <div className="stagger space-y-[1.4vh]">
         {menu.map((m) => (
           <button
             key={m.href}
@@ -59,14 +59,14 @@ export default function Home() {
         ))}
       </div>
 
-      <div className="stagger mt-8 grid grid-cols-3 gap-2 text-center">
+      <div className="stagger mt-[3vh] grid grid-cols-3 gap-2 text-center">
         {[
           { label: 'Parties', value: user.gamesPlayed ?? 0 },
           { label: 'Victoires', value: user.gamesWon ?? 0 },
           { label: 'Score', value: user.totalScore ?? 0 },
         ].map((s) => (
-          <div key={s.label} className="rounded-2xl bg-violet-soft px-2 py-3">
-            <div className="font-display text-3xl text-ink">{s.value.toLocaleString('fr-FR')}</div>
+          <div key={s.label} className="rounded-2xl bg-violet-soft px-2 py-[1.2vh]">
+            <div className="font-display text-[clamp(1.5rem,3.6vh,1.875rem)] text-ink">{s.value.toLocaleString('fr-FR')}</div>
             <div className="text-xs font-semibold uppercase tracking-wide text-violet">{s.label}</div>
           </div>
         ))}
@@ -74,7 +74,7 @@ export default function Home() {
 
       <button
         onClick={logout}
-        className="mx-auto mt-6 block text-sm font-medium text-ink/50 underline-offset-4 hover:text-ink hover:underline"
+        className="mx-auto mt-[2vh] block text-sm font-medium text-ink/50 underline-offset-4 hover:text-ink hover:underline"
       >
         Déconnexion
       </button>
