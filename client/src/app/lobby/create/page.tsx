@@ -40,7 +40,7 @@ export default function CreateRoomPage() {
 
         <div>
           <p className="mb-3 text-center font-semibold">Choisis une catégorie</p>
-          <div className="flex flex-wrap justify-center gap-2">
+          <div className="stagger flex flex-wrap justify-center gap-2">
             {[{ value: '', label: 'Toutes' }, ...CATEGORIES.map((c) => ({ value: c, label: c }))].map((c) => {
               const active = category === c.value;
               return (

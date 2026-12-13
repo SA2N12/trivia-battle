@@ -3,6 +3,7 @@ import { Anton, Archivo_Black, Poppins } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "../context/AuthContext";
 import { CheckerBackground } from "../components/QuizUI";
+import { SoundToggle } from "../components/SoundToggle";
 
 const anton = Anton({
   variable: "--font-anton",
@@ -45,6 +46,7 @@ export default function RootLayout({
       </head>
       <body className="relative min-h-full flex flex-col text-ink">
         <CheckerBackground />
+        <SoundToggle />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

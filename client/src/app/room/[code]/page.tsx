@@ -5,7 +5,9 @@ import { useAuth } from '../../../context/AuthContext';
 import { useRouter, useParams } from 'next/navigation';
 import { getSocket, disconnectSocket } from '../../../lib/socket';
 import { Socket } from 'socket.io-client';
-import { DoodleArrow, QuizScreen, QuizTitle, Spinner } from '../../../components/QuizUI';
+import { Confetti, DoodleArrow, QuizScreen, Spinner } from '../../../components/QuizUI';
+import { Countdown } from '../../../components/Countdown';
+import { sfx } from '../../../lib/sound';
 
 interface Player {
   userId: string;
@@ -179,6 +181,37 @@ export default function RoomPage() {
   };
 
 
+  // ─── Bruitages (observent l'état, ne modifient rien) ─
+
+  const prevPlayerCount = useRef(0);
+  useEffect(() => {
+    if (players.length > prevPlayerCount.current && prevPlayerCount.current > 0) sfx.join();
+    prevPlayerCount.current = players.length;
+  }, [players.length]);
+
+  const questionKey = currentQuestion ? `${currentQuestion.gameId}-${currentQuestion.questionIndex}` : '';
+  useEffect(() => {
+    if (questionKey) sfx.whoosh();
+  }, [questionKey]);
+
+  useEffect(() => {
+    if (!answerResult) return;
+    if (answerResult.isCorrect) sfx.correct();
+    else sfx.wrong();
+  }, [answerResult]);
+
+  useEffect(() => {
+    if (phase === 'question' && selectedAnswer === null && timeLeft > 0 && timeLeft <= 3) sfx.tick(true);
+    if (phase === 'question' && selectedAnswer === null && timeLeft === 0) sfx.timeout();
+  }, [timeLeft, phase, selectedAnswer]);
+
+  const isWinner = phase === 'finished' && finalScores.length > 0 && finalScores[0].userId === user?.id;
+  useEffect(() => {
+    if (phase !== 'finished') return;
+    if (isWinner) sfx.win();
+    else sfx.finish();
+  }, [phase, isWinner]);
+
   // ─── Render ─────────────────────────────────────────
 
   const medal = (i: number) =>
@@ -195,10 +228,10 @@ export default function RoomPage() {
             Partage le code <span className="font-bold text-violet">{code}</span> à tes amis
           </p>
 
-          <div className="space-y-2 text-left">
-            <h2 className="text-center text-xs font-bold uppercase tracking-widest text-violet">
-              Joueurs ({players.length})
-            </h2>
+          <h2 className="text-center text-xs font-bold uppercase tracking-widest text-violet">
+            Joueurs ({players.length})
+          </h2>
+          <div className="stagger space-y-2 text-left">
             {players.map((p, i) => (
               <div key={p.userId} className="flex items-center gap-3 rounded-full bg-violet-soft py-1.5 pl-1.5 pr-4">
                 <span className="letter-badge h-9 w-9">{String.fromCharCode(65 + i)}</span>
@@ -229,21 +262,14 @@ export default function RoomPage() {
   }
 
   if (phase === 'countdown') {
-    return (
-      <main className="flex min-h-screen items-center justify-center p-4">
-        <div className="quiz-card max-w-md animate-pulse text-center">
-          <QuizTitle word="Prêts ?" badge="Go !" />
-          <p className="mt-6 text-lg font-medium text-ink/70">La partie commence...</p>
-        </div>
-      </main>
-    );
+    return <Countdown />;
   }
 
   if (phase === 'question' && currentQuestion) {
     const options = getOptions(currentQuestion);
     const urgent = timeLeft <= 3;
     return (
-      <QuizScreen title="Quiz" badge="Time" wide titleSize="lg">
+      <QuizScreen key={questionKey} title="Quiz" badge="Time" wide titleSize="lg">
         {/* Bandeau : progression, catégorie, chrono */}
         <div className="mb-2 flex items-center justify-between gap-3">
           <span className="rounded-full bg-violet-soft px-3 py-1 text-sm font-bold text-violet">
@@ -254,7 +280,7 @@ export default function RoomPage() {
           </span>
           <span
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full font-display text-2xl text-white ${
-              urgent ? 'animate-pulse bg-bad' : 'bg-ink'
+              urgent && timeLeft > 0 && selectedAnswer === null ? 'anim-timer-urgent bg-bad' : urgent ? 'bg-bad' : 'bg-ink'
             }`}
           >
             {timeLeft}
@@ -271,7 +297,7 @@ export default function RoomPage() {
         </h2>
 
         {/* Réponses */}
-        <div className="space-y-3">
+        <div className="stagger space-y-3">
           {options.map((option, idx) => {
             let pill = 'bg-violet text-white hover:bg-violet-dark';
             let badge = 'bg-violet text-white';
@@ -291,12 +317,21 @@ export default function RoomPage() {
               badge = 'bg-violet/40 text-white';
             }
 
+            const feedback =
+              answerResult && selectedAnswer === idx
+                ? answerResult.isCorrect ? 'anim-pop' : 'anim-shake'
+                : answerResult && idx === answerResult.correctAnswer ? 'anim-pop' : '';
+
             return (
               <button
                 key={idx}
-                onClick={() => handleAnswer(idx)}
+                data-sound="none"
+                onClick={() => {
+                  if (selectedAnswer === null) sfx.select();
+                  handleAnswer(idx);
+                }}
                 disabled={selectedAnswer !== null}
-                className="group flex w-full items-center gap-3 disabled:cursor-default"
+                className={`group flex w-full items-center gap-3 disabled:cursor-default ${feedback}`}
               >
                 <span className={`letter-badge transition-colors ${badge}`}>
                   {String.fromCharCode(65 + idx)}.
@@ -313,15 +348,22 @@ export default function RoomPage() {
 
         {/* Retour sur la réponse */}
         {answerResult && (
-          <div
-            className={`mt-6 flex items-center justify-center gap-2 rounded-full py-2 font-bold ${
-              answerResult.isCorrect ? 'bg-good/15 text-good' : 'bg-bad/15 text-bad'
-            }`}
-          >
-            <span className="material-symbols-outlined">
-              {answerResult.isCorrect ? 'check_circle' : 'cancel'}
-            </span>
-            {answerResult.isCorrect ? `Correct ! +${answerResult.points} pts` : 'Mauvaise réponse !'}
+          <div className="relative">
+            <div
+              className={`anim-pop mt-6 flex items-center justify-center gap-2 rounded-full py-2 font-bold ${
+                answerResult.isCorrect ? 'bg-good/15 text-good' : 'bg-bad/15 text-bad'
+              }`}
+            >
+              <span className="material-symbols-outlined">
+                {answerResult.isCorrect ? 'check_circle' : 'cancel'}
+              </span>
+              {answerResult.isCorrect ? `Correct ! +${answerResult.points} pts` : 'Mauvaise réponse !'}
+            </div>
+            {answerResult.isCorrect && (
+              <span className="anim-float pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 font-display text-4xl text-good text-outline">
+                +{answerResult.points}
+              </span>
+            )}
           </div>
         )}
       </QuizScreen>
@@ -331,7 +373,7 @@ export default function RoomPage() {
   if (phase === 'results') {
     return (
       <QuizScreen title="Scores" badge="Live" icon="leaderboard">
-        <div className="space-y-2.5">
+        <div className="stagger space-y-2.5">
           {liveScores.map((s, i) => (
             <div key={s.userId} className="flex items-center gap-3 rounded-full bg-violet-soft py-1.5 pl-1.5 pr-5">
               <span className={`flex h-10 w-10 items-center justify-center rounded-full font-display text-lg ${medal(i)}`}>
@@ -349,8 +391,10 @@ export default function RoomPage() {
 
   if (phase === 'finished') {
     return (
-      <QuizScreen title="Game" badge="Over" icon="flag">
-        <div className="space-y-2.5">
+      <>
+      {isWinner && <Confetti />}
+      <QuizScreen title={isWinner ? 'Bravo' : 'Game'} badge={isWinner ? 'Victoire' : 'Over'} icon="flag">
+        <div className="stagger space-y-2.5">
           {finalScores.map((s, i) => (
             <div
               key={s.userId}
@@ -381,6 +425,7 @@ export default function RoomPage() {
           Retour à l&apos;accueil
         </button>
       </QuizScreen>
+      </>
     );
   }
 

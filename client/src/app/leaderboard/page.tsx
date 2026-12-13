@@ -37,7 +37,7 @@ export default function LeaderboardPage() {
       ) : entries.length === 0 ? (
         <p className="py-12 text-center text-ink/60">Aucun joueur pour l&apos;instant. Sois le premier !</p>
       ) : (
-        <div className="space-y-2.5">
+        <div className="stagger space-y-2.5">
           {entries.map((entry, i) => (
             <div
               key={entry.id}

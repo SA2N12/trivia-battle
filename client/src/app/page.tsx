@@ -41,7 +41,7 @@ export default function Home() {
         <span className="text-ink/60">Que veux-tu faire ?</span>
       </p>
 
-      <div className="space-y-3">
+      <div className="stagger space-y-3">
         {menu.map((m) => (
           <button
             key={m.href}
@@ -59,7 +59,7 @@ export default function Home() {
         ))}
       </div>
 
-      <div className="mt-8 grid grid-cols-3 gap-2 text-center">
+      <div className="stagger mt-8 grid grid-cols-3 gap-2 text-center">
         {[
           { label: 'Parties', value: user.gamesPlayed ?? 0 },
           { label: 'Victoires', value: user.gamesWon ?? 0 },
